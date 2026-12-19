@@ -1,0 +1,22 @@
+.env.example
+  h_c23c8c514b5cbc 1-2
+.gitignore
+  h_c23c8c514b5cbc 1-5
+package-lock.json
+  h_c23c8c514b5cbc 1-1067
+package.json
+  h_c23c8c514b5cbc 1-22
+tsconfig.json
+  h_c23c8c514b5cbc 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3e5fd04c0f6cbdec8aa140b14a8c40db6c381149",
+  "prompts": {},
+  "humans": {
+    "h_c23c8c514b5cbc": {
+      "author": "Pavel Pleshkov <pleshkov.p@gmail.com>"
+    }
+  }
+}
