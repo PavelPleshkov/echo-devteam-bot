@@ -1,0 +1,14 @@
+README.md
+  h_c23c8c514b5cbc 1-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f467d09103b275b434bedbdf9c4b8b0fa15d6dc4",
+  "prompts": {},
+  "humans": {
+    "h_c23c8c514b5cbc": {
+      "author": "Pavel Pleshkov <pleshkov.p@gmail.com>"
+    }
+  }
+}
