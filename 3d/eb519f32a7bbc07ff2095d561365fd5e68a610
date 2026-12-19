@@ -1,0 +1,16 @@
+src/index.ts
+  h_c23c8c514b5cbc 1-554
+src/questions.json
+  h_c23c8c514b5cbc 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3deb519f32a7bbc07ff2095d561365fd5e68a610",
+  "prompts": {},
+  "humans": {
+    "h_c23c8c514b5cbc": {
+      "author": "Pavel Pleshkov <pleshkov.p@gmail.com>"
+    }
+  }
+}
