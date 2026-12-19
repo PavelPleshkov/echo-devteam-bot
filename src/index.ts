@@ -7,15 +7,15 @@ import {
   conversations,
   createConversation,
 } from "@grammyjs/conversations";
-import questionsJson from "./questions.json";
+// import questionsJson from "./questions.json";
 
-if (
-  !Array.isArray(questionsJson) ||
-  questionsJson.length === 0 ||
-  !questionsJson.every((q) => typeof q === "string" && q.trim())
-) {
-  throw new Error("src/questions.json must be a non-empty array of strings");
-}
+// if (
+//   !Array.isArray(questionsJson) ||
+//   questionsJson.length === 0 ||
+//   !questionsJson.every((q) => typeof q === "string" && q.trim())
+// ) {
+//   throw new Error("src/questions.json must be a non-empty array of strings");
+// }
 
 const token = process.env.BOT_TOKEN;
 const adminChatId = process.env.ADMIN_CHAT_ID as string;
@@ -28,10 +28,37 @@ if (!token || !adminChatId) {
 
 const bot = new Bot<ConversationFlavor<Context>>(token);
 
-const questions: string[] = questionsJson;
+// const questions: string[] = questionsJson;
+const questions: string[] = [
+  `How are things going on the project overall?`,
+  `Are you coping with the workload on your project(s)?`,
+  `Is there any interesting news?\n(For example, team expansion, feedback received, interesting use of AI or other new technologies, a cool feature you built, etc.)`,
+  `Is there anything that worries you on the project?\n(A conflict, technical or communication issues, someone was let go, etc.)`,
+  `How exactly do you use AI on the project or outside it (in a work context)?\nPlease give a detailed answer`,
+  `Is the interaction with your mentor / mentee comfortable? How is it going?`,
+  `How do you feel about working at the company?`,
+  `Any other information you consider important`,
+  `Is there anything I, as your manager, can help with?`,
+];
+
+// const questions: string[] = [
+//   `Как дела на проекте в целом?`,
+//   `Справляетесь ли вы с нагрузкой на вашем(их) проекте(ах)?`,
+//   `Есть ли там какие-либо интересные новости?\n(Например, расширение команды, получение фидбэка, интересное использование AI и других новых технологий, или же вы разработали крутую фичу и т.д.)`,
+//   `Есть ли что-то, что вас беспокоит на проекте?\n(У вас произошел конфликт, технические проблемы или проблемы с коммуникацией, кого-то уволили и т.д.)`,
+//   `Как именно вы используете ИИ в рамках проекта или вне проекта (имеется ввиду рабочий контекст)?\n!Развернутый ответ!`,
+//   `Комфортное ли взаимодействие с вашим ментором / менти? Как успехи в работе?`,
+//   `Как ощущается работа в компании?`,
+//   `Любая другая информация, важная на ваш взгляд`,
+//   `Есть ли что-то, с чем я, как менеджер, могу помочь?`,
+// ];
 
 type Answer = { messageId: number; text: string };
 
+/**
+ * keyboards under the messages, added to the reply_markup field
+ * "1-on-1 Survey" and "How to" - button text, "start_interview" and "get_info" - button callback_data
+ */
 const startKeyboard = new InlineKeyboard()
   .text("1-on-1 Survey", "start_interview")
   .primary()
@@ -40,7 +67,7 @@ const startKeyboard = new InlineKeyboard()
 /**
  * Prevent injection of HTML tags in the response
  * @param text - the text to prevent HTML injection
- * @returns the text with HTML special characters escaped
+ * @returns the text with HTML tags escaped
  */
 function preventHTMLInjection(text: string) {
   return text
@@ -102,6 +129,7 @@ function summaryFile(answers: Answer[], ctx: Context) {
 /**
  * Delete temporary commands in the menu
  * @param chatId - the id of the chat to delete the commands from
+ * @returns
  */
 async function showDefaultCommandsInMenu(chatId: number) {
   await bot.api.deleteMyCommands({
@@ -110,9 +138,10 @@ async function showDefaultCommandsInMenu(chatId: number) {
 }
 
 /**
- * Start the interview. Survey conversation: asks the questions, handles answer edits and sends the report
+ * Start the interview
  * @param conversation - the conversation to start
  * @param ctx - the context of the message
+ * @returns
  */
 async function interview(conversation: Conversation, ctx: Context) {
   await ctx.api.setMyCommands(
@@ -124,31 +153,48 @@ async function interview(conversation: Conversation, ctx: Context) {
     ],
     { scope: { type: "chat", chat_id: ctx.chat!.id } },
   );
+  // conversation останавливает этот диалог и ждёт следующее событие от человека.
+  // ctx — событие входа в опрос, то есть нажатие кнопки «1-on-1 Survey».
+  // Пока не вызван wait(), ctx.reply пишет в чат этого нажатия, ctx.from — этот человек,
+  // ctx.api — клиент Bot API и может писать уже в другой чат, менеджеру.
 
+  // Свой массив на каждый запуск. Ответы одного прохождения. messageId — номер пузыря в Telegram, text — исходный ответ.
   const answers: Answer[] = [];
+
+  // Номера сообщений этого прохождения, под которыми кнопки ещё действуют.
   const messagesWithActiveButtons = new Set<number>();
+
+  // text() задаёт надпись и скрытую метку. danger() красит последнюю добавленную кнопку.
+  // reply_markup ниже прикрепит её к сообщению.
   const cancelKeyboard = new InlineKeyboard()
     .text("Cancel survey", "cancel_survey")
     .danger();
+
   const cancellationMessage =
     "<b>Survey cancelled</b>\nYour previous answers have been discarded";
 
   for (const [index, question] of questions.entries()) {
+    // Отправляем текст вопроса сотруднику.
+    // parse_mode: "HTML" включает теги, поэтому вопрос уже пропущен через preventHTMLInjection.
     await ctx.reply(`<i>${index + 1}. ${preventHTMLInjection(question)}</i>`, {
       parse_mode: "HTML",
     });
 
-    // Wait for a new answer to the current question.
+    // Крутимся, пока не получим именно новый ответ на этот вопрос. Правки старых сообщений его не заменяют.
     while (true) {
-      // Wait for the next event/update: text, edit, button press, sticker, etc.
-      // answerWaitCtx is the context of that event/update (raw data in answerWaitCtx.update)
+      // wait() принимает что угодно: текст, правку, кнопку, стикер.
+      // answerWaitCtx — новый Context этого события. Сырой пакет Telegram лежит в answerWaitCtx.update.
       const answerWaitCtx = await conversation.wait();
 
+      // Человек нажал «Редактировать» у своего старого сообщения.
+      // editedMessage есть только у такой правки. ?. не читает text, если правки не было.
+      // message_id остаётся номером того же пузыря, text — уже новый текст.
       if (answerWaitCtx.editedMessage?.text) {
         const editedIndex = answers.findIndex(
           (answer) =>
             answer.messageId === answerWaitCtx.editedMessage?.message_id,
         );
+
         const editedText = answerWaitCtx.editedMessage.text.trim();
 
         if (
@@ -163,10 +209,12 @@ async function interview(conversation: Conversation, ctx: Context) {
           );
         }
 
-        // Stay on the current question: an edit doesn't count as an answer
+        // Вопрос не меняется: правка не считается ответом на текущий вопрос.
         continue;
       }
 
+      // callbackQuery — нажатие inline-кнопки. data — её скрытая метка.
+      // answerCallbackQuery() гасит индикатор загрузки именно на этом нажатии.
       if (
         answerWaitCtx.callbackQuery?.data === "cancel_survey" ||
         answerWaitCtx.callbackQuery?.data === "send_report"
@@ -186,18 +234,22 @@ async function interview(conversation: Conversation, ctx: Context) {
         }
 
         await answerWaitCtx.answerCallbackQuery();
+
         await showDefaultCommandsInMenu(ctx.chat!.id);
+
         await ctx.reply(cancellationMessage, {
           parse_mode: "HTML",
           reply_markup: startKeyboard,
         });
 
-        // End the conversation. Answers are not sent to the manager.
+        // return заканчивает диалог. Ответы менеджеру не отправляются.
         return;
       }
 
       const askForTextAnswerMessage = `Please send a text answer to the current question <b>${index + 1}/${questions.length}</b>\n\nOr tap <b>[Cancel survey]</b>. Your current answers will be lost`;
 
+      // Нажатие inline-кнопки. callbackQuery — само нажатие.
+      // answerCallbackQuery() гасит индикатор загрузки на кнопке.
       if (answerWaitCtx.callbackQuery) {
         await answerWaitCtx.answerCallbackQuery();
 
@@ -205,28 +257,38 @@ async function interview(conversation: Conversation, ctx: Context) {
           parse_mode: "HTML",
           reply_markup: cancelKeyboard,
         });
-
         messagesWithActiveButtons.add(rejected.message_id);
+        // await ctx.reply(askForTextAnswerMessage, {
+        //   parse_mode: "HTML",
+        //   reply_markup: cancelKeyboard,
+        // });
 
         continue;
       }
 
+      // msg смотрит сначала новое message, потом editedMessage.
+      // Правка уже обработана выше, поэтому здесь это новое сообщение.
+      // У стикера и фото text нет.
       const text = answerWaitCtx.msg?.text?.trim();
-
       if (!text) {
         const rejected = await ctx.reply(askForTextAnswerMessage, {
           parse_mode: "HTML",
           reply_markup: cancelKeyboard,
         });
-
         messagesWithActiveButtons.add(rejected.message_id);
+        // await ctx.reply(askForTextAnswerMessage, {
+        //   parse_mode: "HTML",
+        //   reply_markup: cancelKeyboard,
+        // });
 
         continue;
       }
 
-      // Exit the entire survey.
+      // Выход из всего опроса. reply_markup прикрепляет клавиатуру с кнопкой старта.
+      // return заканчивает функцию, и плагин забывает диалог. Отчёт не отправляется.
       if (text === "/cancel") {
         await showDefaultCommandsInMenu(ctx.chat!.id);
+
         await ctx.reply(cancellationMessage, {
           parse_mode: "HTML",
           reply_markup: startKeyboard,
@@ -235,6 +297,7 @@ async function interview(conversation: Conversation, ctx: Context) {
         return;
       }
 
+      // Другая команда не записывается. Тот же вопрос задан, ждём обычный текст.
       if (text.startsWith("/")) {
         const rejected = await ctx.reply(
           `The survey is in progress\n\nSend a text answer to the current question <b>${index + 1}/${questions.length}</b>\n\nOr tap <b>[Cancel survey]</b>. Your current answers will be lost`,
@@ -243,33 +306,33 @@ async function interview(conversation: Conversation, ctx: Context) {
             reply_markup: cancelKeyboard,
           },
         );
-
         messagesWithActiveButtons.add(rejected.message_id);
 
         continue;
       }
 
+      // Знак ! подтверждает TypeScript, что msg есть: text прочитан из него.
+      // В массив кладётся исходный текст, без экранирования.
       answers.push({ messageId: answerWaitCtx.msg!.message_id, text });
-
       break;
     }
   }
 
+  // Второй аргумент text() — скрытая метка. Позже она придёт в callbackQuery.data.
   const reviewKeyboard = new InlineKeyboard()
     .text("Send report", "send_report")
     .primary()
     .text("Cancel survey", "cancel_survey")
     .danger();
+  // const sendKeyboard = new InlineKeyboard()
+  //   .text("Send report", "send_report")
+  //   .primary();
 
+  // const reviewHint = `Check your answers. You can change them by editing your messages.\n\nThen tap <b>[Send report]</b>\n\nOr tap <b>[Cancel survey]</b> to discard your answers`;
   const reviewHint = `Check your answers\n\nTo change any specific answer, tap and hold (or right-click on desktop) your original message with that answer and select Edit\nThe report will be updated automatically\n\nThen tap <b>[Send report]</b>\n\nOr tap <b>[Cancel survey]</b> to discard your answers`;
 
-  // Telegram limits messages to 4096 characters; longer reports are sent as a .txt file
-  const lengthReportBoundary = 4000;
+  const lengthReportBoundary = 4000; //4000 to get a report as a message or 20 to get as afile
 
-  /**
-   * Send the employee summary
-   * @returns the summary message
-   */
   async function sendEmployeeSummary() {
     const report = summary(answers, ctx);
 
@@ -281,6 +344,7 @@ async function interview(conversation: Conversation, ctx: Context) {
     }
 
     return ctx.replyWithDocument(summaryFile(answers, ctx), {
+      // caption: "The summary is in this file.",
       caption:
         `1-on-1 report\n\n` +
         `<b>${preventHTMLInjection(ctx.from?.first_name || "user")}</b>` +
@@ -294,16 +358,32 @@ async function interview(conversation: Conversation, ctx: Context) {
     });
   }
 
+  // Обычный новый текст перед сводкой
   await ctx.reply(reviewHint, { parse_mode: "HTML" });
 
+  // Показываем сводку и кнопку. Менеджеру пока ничего не уходит.
+  // reply возвращает Message: chat.id — чат сотрудника, message_id — номер этой сводки.
+  // const summaryMessage = await ctx.reply(summary(answers, ctx), {
+  //   parse_mode: "HTML",
+  //   reply_markup: reviewKeyboard,
+  // });
   let summaryMessage = await sendEmployeeSummary();
 
+  // // Номера сообщений этого прохождения, под которыми кнопки ещё действуют.
+  // // Сначала здесь только сводка. message_id — её номер в Telegram.
+  // const messagesWithActiveButtons = new Set<number>([
+  //   summaryMessage.message_id,
+  // ]);
+
+  // Сводка этого прохождения тоже получает действующие кнопки.
   messagesWithActiveButtons.add(summaryMessage.message_id);
 
-  // Wait for an edit, send, or cancel. The survey is no longer asking new questions.
+  // Ждём правку, отправку или отмену. Опрос уже не задаёт новые вопросы.
   while (true) {
     const reviewWaitCtx = await conversation.wait();
 
+    // Правка своего ответа: обновляем массив и тот же пузырь сводки, без нового сообщения.
+    // editMessageText меняет сообщение бота. Ему нужны чат и номер сводки.
     if (reviewWaitCtx.editedMessage?.text) {
       const editedIndex = answers.findIndex(
         (answer) =>
@@ -351,11 +431,13 @@ async function interview(conversation: Conversation, ctx: Context) {
       continue;
     }
 
+    // Кнопка не из текущей сводки и не из новой подсказки. Отчёт не отправляем.
+    // Старые Send report и Cancel survey отчёт не отправляют.
+    // How to и 1-on-1 Survey здесь не отклоняем: их обрабатывает ветка ниже.
     if (reviewWaitCtx.callbackQuery) {
       const data = reviewWaitCtx.callbackQuery.data;
       const pressedId = reviewWaitCtx.callbackQuery.message?.message_id;
       const isSurveyButton = data === "send_report" || data === "cancel_survey";
-
       if (
         isSurveyButton &&
         (pressedId === undefined || !messagesWithActiveButtons.has(pressedId))
@@ -364,15 +446,21 @@ async function interview(conversation: Conversation, ctx: Context) {
           text: "This button is no longer active.\nUse buttons in the current survey or menu",
           show_alert: true,
         });
-
         continue;
       }
     }
 
+    // data совпадает со скрытой меткой кнопки "send_report".
+    // Отчёт собирается только здесь. summary экранирует ответы при сборке HTML.
+    // ctx.from — человек, который начинал опрос.
     if (reviewWaitCtx.callbackQuery?.data === "send_report") {
       await reviewWaitCtx.answerCallbackQuery();
 
       try {
+        // sendMessage пишет по явному id. adminChatId — чат менеджера, не чат сотрудника.
+        // await ctx.api.sendMessage(adminChatId, summary(answers, ctx), {
+        //   parse_mode: "HTML",
+        // });
         const report = summary(answers, ctx);
 
         if (report.length <= lengthReportBoundary) {
@@ -393,6 +481,7 @@ async function interview(conversation: Conversation, ctx: Context) {
           });
         }
       } catch (error) {
+        // Ошибка отправки не заканчивает диалог: кнопку можно нажать снова.
         console.error("Error sending message to admin(manager):", error);
         await ctx.reply(
           "<b>Error!</b> Failed to send the report to the manager. Please try again later.",
@@ -414,9 +503,13 @@ async function interview(conversation: Conversation, ctx: Context) {
       return;
     }
 
+    // Та же метка, что на кнопке под вопросами. Контекст здесь уже reviewWaitCtx:
+    // это событие экрана сводки, не событие ответа на вопрос.
     if (reviewWaitCtx.callbackQuery?.data === "cancel_survey") {
       await reviewWaitCtx.answerCallbackQuery();
+
       await showDefaultCommandsInMenu(ctx.chat!.id);
+
       await ctx.reply(cancellationMessage, {
         parse_mode: "HTML",
         reply_markup: startKeyboard,
@@ -425,10 +518,12 @@ async function interview(conversation: Conversation, ctx: Context) {
       return;
     }
 
+    // Чужая кнопка. Достаточно убрать индикатор загрузки и снова ждать.
     if (reviewWaitCtx.callbackQuery) await reviewWaitCtx.answerCallbackQuery();
 
     if (reviewWaitCtx.msg?.text?.trim() === "/cancel") {
       await showDefaultCommandsInMenu(ctx.chat!.id);
+
       await ctx.reply(cancellationMessage, {
         parse_mode: "HTML",
         reply_markup: startKeyboard,
@@ -437,6 +532,9 @@ async function interview(conversation: Conversation, ctx: Context) {
       return;
     }
 
+    // Обычный новый текст на экране сводки ответом не становится.
+    // Новая подсказка снова получает кнопки. Без этого нажатие под ней
+    // попало бы в проверку выше и было бы отклонено.
     const hintMessage = await ctx.reply(reviewHint, {
       parse_mode: "HTML",
       reply_markup: reviewKeyboard,
@@ -449,27 +547,43 @@ bot.use(conversations());
 
 bot.use(createConversation(interview));
 
+// bot.command("1on1", async (ctx) => {
+//   await ctx.conversation.enter("interview");
+// });
+
+// bot.api.sendMessage(adminChatId, `First message from bot`);
+
+// bot.command("start", async (ctx) => {
+//   await ctx.reply(
+//     `Hi ${ctx.from?.first_name || ctx.from?.username || "user"},\nI'm the Echo DevTeam Bot and I'm here to help you to pass 1-on-1 in easy way!\nPress\n\n/1on1`,
+//   );
+// });
+
 bot.command("start", async (ctx) => {
   await showDefaultCommandsInMenu(ctx.chat!.id);
+
   await ctx.reply(
     `Hi <b>${preventHTMLInjection(ctx.from?.first_name || "user")}</b>,\n\n` +
       `I'm the Echo DevTeam Bot and I'm here to help you complete your 1-on-1 survey!\n\n` +
       `Tap one of the buttons below`,
-    { parse_mode: "HTML", reply_markup: startKeyboard },
+    { parse_mode: "HTML", reply_markup: startKeyboard }, // Прикрепляем кнопки к сообщению
   );
 });
 
 bot.command("cancel", async (ctx) => {
   await showDefaultCommandsInMenu(ctx.chat!.id);
+
   await ctx.reply("No survey is in progress.\n\nTap a button below to start", {
     parse_mode: "HTML",
     reply_markup: startKeyboard,
   });
 });
 
+// 5. Обработчик нажатия на кнопку "start_interview"
 bot.callbackQuery("start_interview", async (ctx) => {
-  // Remove the loading indicator from the button
+  // ВАЖНО: Всегда отвечайте на callbackQuery, чтобы у пользователя пропала анимация загрузки на кнопке
   await ctx.answerCallbackQuery();
+
   await ctx.reply(
     `Let's start 1-on-1\n\nPlease answer the following ${questions.length} questions\n\n*<i>You can edit your answers any time until you send the report</i>`,
     {
@@ -477,6 +591,7 @@ bot.callbackQuery("start_interview", async (ctx) => {
     },
   );
 
+  // Запускаем наш диалог опроса
   await ctx.conversation.enter("interview");
 });
 
@@ -488,16 +603,23 @@ const info =
   `<b><u>Warning:</u></b>\nYou won't be able to edit your answers after sending the report\n\n` +
   `Tap <b>[Send report]</b> under the summary message to send it to the manager\n\n` +
   `Use <b>menu - cancel</b>, or tap <b>[Cancel survey]</b> under the summary to discard your answers and leave the survey any time until you send the report`;
-
 bot.command("info", async (ctx) => {
   await showDefaultCommandsInMenu(ctx.chat!.id);
+
   await ctx.reply(info, {
     parse_mode: "HTML",
   });
 });
-
 bot.callbackQuery("get_info", async (ctx) => {
   await ctx.answerCallbackQuery();
+
+  // const info =
+  //   `To start the 1-on-1 survey, tap <b>[1-on-1 Survey]</b> and answer the questions\n\n` +
+  //   `After the last question, you'll get a summary with your Telegram name, username and answers\n` +
+  //   `You can change your answers by editing your messages any time until you send the report\n\n` +
+  //   `Tap <b>[Send report]</b> under the summary message to send it to the manager\n\n` +
+  //   `Use <b>menu - cancel</b>, or tap <b>[Cancel survey]</b> under the summary to discard your answers and leave the survey any time until you send the report`;
+
   await ctx.reply(info, { parse_mode: "HTML", reply_markup: startKeyboard });
 });
 
@@ -510,6 +632,7 @@ bot.callbackQuery(["send_report", "cancel_survey"], async (ctx) => {
 
 bot.on("message", async (ctx) => {
   await showDefaultCommandsInMenu(ctx.chat!.id);
+
   await ctx.reply(
     `Got your message!\n<blockquote expandable>${preventHTMLInjection(ctx.msg.text || "no text")}</blockquote>\n\nI see...\nBut let's focus on the survey 🙃\nUse <b>menu - start</b> or buttons below, please:`,
     { parse_mode: "HTML", reply_markup: startKeyboard },
@@ -523,6 +646,7 @@ bot.catch((err) => {
     updateId: err.ctx.update.update_id,
     userId: from?.id,
     username: from?.username,
+    // text: err.ctx.msg?.text,
   });
 
   const e = err.error;
@@ -549,6 +673,7 @@ bot.start({
       { command: "info", description: "Tap here to get info" },
     ]);
     await showDefaultCommandsInMenu(Number(adminChatId));
+
     await bot.api.sendMessage(adminChatId, `ON AIR`);
   },
 });
