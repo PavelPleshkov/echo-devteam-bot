@@ -1,5 +1,6 @@
 # Echo DevTeam Bot
 
+[![CI](https://github.com/PavelPleshkov/echo-devteam-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/PavelPleshkov/echo-devteam-bot/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
