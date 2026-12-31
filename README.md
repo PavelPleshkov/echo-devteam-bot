@@ -6,22 +6,6 @@
 
 A Telegram bot for team 1-on-1 surveys. It guides an employee through a set of questions, lets them edit answers before sending, and delivers the report to the manager.
 
-## Screenshots
-
-<p align="center">
-  <img src="docs/screenshots/survey.png" alt="Survey flow" width="380">
-  &nbsp;
-  <img src="docs/screenshots/review.png" alt="Summary with Send report and Cancel survey buttons" width="380">
-</p>
-
-<p align="center"><i>Survey flow and review before sending</i></p>
-
-After tapping **Send report**, the same summary is delivered to the manager, and the employee gets a confirmation:
-
-<p align="center">
-  <img src="docs/screenshots/finished.png" alt="Survey finished confirmation" width="190">
-</p>
-
 ## Features
 
 - Multi-step survey built with grammY conversations
@@ -32,6 +16,20 @@ After tapping **Send report**, the same summary is delivered to the manager, and
 ## Tech stack
 
 Node.js, TypeScript, grammY, @grammyjs/conversations, Telegram Bot API
+
+## Screenshots
+
+1. **Start the survey** and answer the questions
+
+   <img src="docs/screenshots/survey.png" alt="Survey flow" width="400">
+
+2. **Review your answers** and edit them before sending
+
+   <img src="docs/screenshots/review.png" alt="Summary with Send report and Cancel survey buttons" width="400">
+
+3. **Send the report**: the manager receives the same summary, and the employee gets a confirmation
+
+   <img src="docs/screenshots/finished.png" alt="Survey finished confirmation" width="200">
 
 ## Getting started
 
