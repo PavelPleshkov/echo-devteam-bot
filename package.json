@@ -1,14 +1,36 @@
 {
   "name": "echo-devteam-bot",
   "version": "1.0.0",
-  "description": "Team bot",
-  "main": "index.js",
+  "private": true,
+  "description": "Telegram bot for team 1-on-1 surveys",
+  "main": "dist/index.js",
   "scripts": {
-    "dev": "tsx src/index.ts"
+    "dev": "tsx src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
   },
-  "keywords": [],
+  "keywords": [
+    "telegram-bot",
+    "grammy",
+    "typescript",
+    "nodejs",
+    "survey",
+    "1-on-1"
+  ],
   "author": "Pavel Pleshkov",
-  "license": "ISC",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PavelPleshkov/echo-devteam-bot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PavelPleshkov/echo-devteam-bot/issues"
+  },
+  "homepage": "https://github.com/PavelPleshkov/echo-devteam-bot#readme",
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@grammyjs/conversations": "^2.1.1",
     "dotenv": "^18.0.9",
