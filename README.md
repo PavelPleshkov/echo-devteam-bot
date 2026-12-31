@@ -8,13 +8,19 @@ A Telegram bot for team 1-on-1 surveys. It guides an employee through a set of q
 
 ## Screenshots
 
-| Survey | Review before sending |
-|---|---|
-| <img src="docs/screenshots/survey.png" alt="Survey flow" width="380"> | <img src="docs/screenshots/review.png" alt="Summary with Send report and Cancel survey buttons" width="380"> |
+<p align="center">
+  <img src="docs/screenshots/survey.png" alt="Survey flow" width="380">
+  &nbsp;
+  <img src="docs/screenshots/review.png" alt="Summary with Send report and Cancel survey buttons" width="380">
+</p>
+
+<p align="center"><i>Survey flow and review before sending</i></p>
 
 After tapping **Send report**, the same summary is delivered to the manager, and the employee gets a confirmation:
 
-<img src="docs/screenshots/finished.png" alt="Survey finished confirmation" width="190">
+<p align="center">
+  <img src="docs/screenshots/finished.png" alt="Survey finished confirmation" width="190">
+</p>
 
 ## Features
 
