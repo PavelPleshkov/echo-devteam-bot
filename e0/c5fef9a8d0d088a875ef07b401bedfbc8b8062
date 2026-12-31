@@ -1,0 +1,14 @@
+.github/workflows/ci.yml
+  h_c23c8c514b5cbc 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e0c5fef9a8d0d088a875ef07b401bedfbc8b8062",
+  "prompts": {},
+  "humans": {
+    "h_c23c8c514b5cbc": {
+      "author": "Pavel Pleshkov <pleshkov.p@gmail.com>"
+    }
+  }
+}
