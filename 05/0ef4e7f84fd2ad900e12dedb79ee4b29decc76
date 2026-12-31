@@ -1,0 +1,18 @@
+.gitignore
+  h_c23c8c514b5cbc 6-7
+package.json
+  h_c23c8c514b5cbc 4-6,8-11,13-20,22-33
+tsconfig.json
+  h_c23c8c514b5cbc 9-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "050ef4e7f84fd2ad900e12dedb79ee4b29decc76",
+  "prompts": {},
+  "humans": {
+    "h_c23c8c514b5cbc": {
+      "author": "Pavel Pleshkov <pleshkov.p@gmail.com>"
+    }
+  }
+}
