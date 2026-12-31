@@ -1,0 +1,19 @@
+README.md
+  s_5660260358ff4c::t_f303bc5a325c05 20-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5247ed47d479da02e9a9f2dba11c5dacc677a8a4",
+  "prompts": {},
+  "sessions": {
+    "s_5660260358ff4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f3102f31-6b5c-4883-823e-148be92c0d2f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Pavel Pleshkov <pleshkov.p@gmail.com>"
+    }
+  }
+}
