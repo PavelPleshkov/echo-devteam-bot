@@ -6,6 +6,16 @@
 
 A Telegram bot for team 1-on-1 surveys. It guides an employee through a set of questions, lets them edit answers before sending, and delivers the report to the manager.
 
+## Screenshots
+
+| Survey | Review before sending |
+|---|---|
+| <img src="docs/screenshots/survey.png" alt="Survey flow" width="380"> | <img src="docs/screenshots/review.png" alt="Summary with Send report and Cancel survey buttons" width="380"> |
+
+After tapping **Send report**, the same summary is delivered to the manager, and the employee gets a confirmation:
+
+<img src="docs/screenshots/finished.png" alt="Survey finished confirmation" width="190">
+
 ## Features
 
 - Multi-step survey built with grammY conversations
